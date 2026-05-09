@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>우리아이 맞춤형 수학 발달 진단</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- 결과 화면 캡처용 라이브러리 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap');
+        
+        body { font-family: 'Noto Sans KR', sans-serif; background-color: #ffffff; color: #292524; -webkit-tap-highlight-color: transparent; }
+        
+        /* 1. 화면 전환 시 발생하는 유령 여백과 레이아웃 충돌 완벽 해결 */
+        .view-section { display: none !important; }
+        .view-section.active { display: flex !important; flex-direction: column; animation: viewFadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        @keyframes viewFadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .chart-container { position: relative; width: 100%; height: 260px; margin-top: 1rem; }
+
+        .gender-radio:checked + div { border-color: #4f46e5; background-color: #e0e7ff; transform: scale(1.02); }
+        
+        /* 설문 애니메이션 */
+        .question-card { transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); opacity: 1; transform: translateX(0); }
+        .question-card.slide-out-left { opacity: 0; transform: translateX(-15px); }
+        .question-card.slide-in-right { animation: slideInRight 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(15px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .hide-on-capture { display: flex; }
+        .capturing .hide-on-capture { display: none !important; }
+
+        @media print { body { background-color: white; } .no-print { display: none !important; } .print-break { page-break-before: always; } .shadow-sm, .shadow-xl, .shadow-2xl { box-shadow: none !important; border: 1px solid #ddd; } }
+    </style>
+</head>
+<body class="antialiased selection:bg-indigo-200 selection:text-indigo-900 pb-24 relative min-h-screen flex flex-col bg-white">
+
+    <!-- Top Nav -->
+    <nav class="sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-stone-100 no-print">
+        <div class="max-w-2xl mx-auto px-5 h-14 flex items-center justify-between">
+            <span class="text-[17px] font-extrabold text-stone-800 tracking-tight flex items-center gap-1.5 cursor-pointer" id="nav-logo">
+                🧠 수학 두뇌 진단
+            </span>
+            <button id="btn-nav-admin" class="text-xs font-bold text-stone-400 hover:text-stone-600 transition flex items-center gap-1">
+                Admin
+            </button>
+        </div>
+    </nav>
+
+    <!-- VIEW 0: Intro -->
+    <main id="view-intro" class="view-section active flex-grow max-w-2xl mx-auto px-5 pt-8 pb-10 w-full">
+        <div class="text-left mb-10">
+            <span class="text-4xl block mb-3">🧐</span>
+            <h1 class="text-2xl md:text-3xl font-extrabold text-stone-900 mb-2 leading-tight">우리아이 수학 두뇌,<br>어느 단계일까요?</h1>
+            <p class="text-stone-500 font-medium text-sm mt-3">단순한 숫자 암기를 넘어선 '사고력' 측정</p>
+        </div>
+        
+        <div class="space-y-4 text-stone-700 leading-relaxed mb-10 text-left">
+            <div class="bg-stone-50 p-5 rounded-2xl text-sm">
+                <h3 class="font-bold text-stone-900 mb-2 flex items-center gap-2"><span>📚</span> 진단의 핵심 목적</h3>
+                <p class="text-stone-600">발달 심리학 지표를 바탕으로 논리, 공간, 수량, 수 체계를 종합 분석합니다.</p>
+            </div>
+
+            <div class="bg-indigo-50/70 p-5 rounded-2xl text-sm">
+                <h3 class="font-bold text-indigo-900 mb-2 flex items-center gap-2"><span>🎯</span> 100% 활용하는 꿀팁</h3>
+                <p class="text-indigo-800 leading-relaxed">
+                    과도한 기대나 해석보다는 <b>아이의 현재 상황을 객관적으로 명확히</b> 체크해 주세요.<br>
+                    <span class="block mt-1">정확한 진단을 바탕으로 <b>지금 아이에게 꼭 필요한 맞춤형 놀이학습</b>을 제시받고 지도하는 것이 우리 아이를 위한 가장 훌륭한 학습법입니다.</span>
+                </p>
+            </div>
+
+            <div class="bg-orange-50/70 p-5 rounded-2xl text-sm border border-orange-100/50">
+                <h3 class="font-bold text-orange-900 mb-2 flex items-center gap-2"><span>💡</span> 부모님 꼭 기억해주세요</h3>
+                <p class="text-orange-800">"어? 이거 안 해봐서 모르겠는데?" 하는 문항이 나오면 당황하지 마시고 <b>진단을 잠시 멈춰주세요.</b> 놀이를 직접 시도해 보신 후 다시 진행하는 것이 가장 좋습니다.</p>
+            </div>
+        </div>
+
+        <button id="btn-intro-next" class="bg-stone-900 text-white font-bold text-lg py-4 px-8 rounded-xl active:scale-95 transition-all w-full flex justify-center items-center gap-2">
+            확인했습니다 (시작하기)
+        </button>
+    </main>
+
+    <!-- VIEW 1: Profile Setup -->
+    <main id="view-profile" class="view-section flex-grow max-w-2xl mx-auto px-5 pt-8 pb-12 w-full">
+        <div class="mb-8">
+            <h1 class="text-2xl font-extrabold text-stone-900 mb-2 text-left">프로필 입력</h1>
+            <p class="text-stone-500 text-sm text-left">아이의 연령에 맞는 맞춤 문항이 준비됩니다.</p>
+        </div>
+        
+        <div class="space-y-5 text-left">
+            <div>
+                <label class="block text-[13px] font-bold text-stone-500 mb-1.5">부모님 성함</label>
+                <input type="text" id="input-submitter" placeholder="예: 홍길동" class="w-full px-4 py-3.5 rounded-xl border border-stone-200 focus:border-stone-900 outline-none transition font-medium text-stone-800 bg-white">
+            </div>
+            <div>
+                <label class="block text-[13px] font-bold text-stone-500 mb-1.5">부모님 연락처</label>
+                <input type="tel" id="input-phone" placeholder="예: 01012345678" class="w-full px-4 py-3.5 rounded-xl border border-stone-200 focus:border-stone-900 outline-none transition font-medium text-stone-800 bg-white">
+            </div>
+            <div>
+                <label class="block text-[13px] font-bold text-stone-500 mb-1.5">아이 이름 (또는 애칭)</label>
+                <input type="text" id="input-name" placeholder="예: 이서" class="w-full px-4 py-3.5 rounded-xl border border-stone-200 focus:border-stone-900 outline-none transition font-medium text-stone-800" maxlength="10">
+            </div>
+            <div>
+                <label class="block text-[13px] font-bold text-stone-500 mb-1.5">아이 성별</label>
+                <div class="flex gap-3">
+                    <label class="flex-1 cursor-pointer">
+                        <input type="radio" name="gender" value="girl" class="sr-only gender-radio">
+                        <div class="border border-stone-200 rounded-xl p-3.5 text-center transition bg-white font-bold text-stone-700">👧 여아</div>
+                    </label>
+                    <label class="flex-1 cursor-pointer">
+                        <input type="radio" name="gender" value="boy" class="sr-only gender-radio">
+                        <div class="border border-stone-200 rounded-xl p-3.5 text-center transition bg-white font-bold text-stone-700">👦 남아</div>
+                    </label>
+                </div>
+            </div>
+            <div>
+                <label class="block text-[13px] font-bold text-stone-500 mb-1.5">현재 개월 수</label>
+                <select id="input-age" class="w-full px-4 py-3.5 rounded-xl border border-stone-200 focus:border-stone-900 outline-none transition font-medium text-stone-800 bg-white appearance-none">
+                    <option value="" disabled selected>연령대 선택</option>
+                    <option value="stage1">12~18개월 (걸음마기)</option>
+                    <option value="stage2">19~24개월 (탐색기)</option>
+                    <option value="stage3">25~30개월 (어휘폭발기)</option>
+                    <option value="stage4">31~36개월 (논리형성기)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="mt-8 flex items-start gap-3 text-left">
+            <input type="checkbox" id="input-consent" class="mt-0.5 w-5 h-5 text-indigo-600 rounded border-stone-300 focus:ring-indigo-500 cursor-pointer">
+            <label for="input-consent" class="text-xs text-stone-500 cursor-pointer leading-relaxed">
+                [필수] 진단 결과 분석 및 맞춤형 리포트 생성을 위한 개인정보 수집 및 이용에 동의합니다.
+            </label>
+        </div>
+
+        <button id="btn-start" class="mt-6 bg-stone-900 text-white font-bold text-lg py-4 px-8 rounded-xl active:scale-95 transition-all w-full opacity-30 cursor-not-allowed" disabled>진단 시작하기</button>
+    </main>
+
+    <!-- VIEW 2: Assessment Form -->
+    <main id="view-form" class="view-section flex-grow max-w-2xl mx-auto px-5 pt-6 pb-8 w-full flex flex-col bg-white">
+        <div class="mb-8">
+            <div class="flex justify-between items-center mb-2">
+                <span id="form-badge" class="text-indigo-600 font-extrabold text-[11px] tracking-widest uppercase"></span>
+                <span class="text-xs font-bold text-stone-400" id="quiz-progress-text">1 / 12</span>
+            </div>
+            <div class="w-full bg-stone-100 rounded-full h-1.5 overflow-hidden">
+                <div id="quiz-progress-bar" class="bg-stone-900 h-1.5 rounded-full transition-all duration-300 ease-out" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <div id="question-container" class="question-card flex-grow flex flex-col bg-white">
+            <div class="mb-8 text-left mt-2">
+                <div class="inline-flex items-center gap-2 mb-3">
+                    <span class="text-2xl" id="q-category-icon">👟</span>
+                    <h2 class="text-[13px] font-bold text-stone-500" id="q-category-title">분류와 짝짓기</h2>
+                </div>
+                <h3 class="text-[19px] md:text-2xl font-extrabold text-stone-900 leading-[1.4] word-keep-all" id="q-text">질문 내용이 여기에 들어갑니다.</h3>
+            </div>
+
+            <div class="space-y-2 mt-auto mb-4" id="answer-buttons">
+                <button class="answer-btn w-full text-left px-5 py-4 rounded-xl border border-stone-200 hover:border-stone-900 active:bg-stone-50 transition-all font-bold text-stone-700 flex justify-between items-center group" data-score="5">
+                    <span class="text-[14px] md:text-base">완벽히 스스로 능숙하게 해내요</span>
+                    <span class="text-stone-300 group-hover:text-stone-900 text-lg">🤩</span>
+                </button>
+                <button class="answer-btn w-full text-left px-5 py-4 rounded-xl border border-stone-200 hover:border-stone-900 active:bg-stone-50 transition-all font-bold text-stone-700 flex justify-between items-center group" data-score="4">
+                    <span class="text-[14px] md:text-base">대부분 잘 하는 편이에요</span>
+                    <span class="text-stone-300 group-hover:text-stone-900 text-lg">😊</span>
+                </button>
+                <button class="answer-btn w-full text-left px-5 py-4 rounded-xl border border-stone-200 hover:border-stone-900 active:bg-stone-50 transition-all font-bold text-stone-700 flex justify-between items-center group" data-score="3">
+                    <span class="text-[14px] md:text-base">가끔 시도하고 보통 수준이에요</span>
+                    <span class="text-stone-300 group-hover:text-stone-900 text-lg">🙂</span>
+                </button>
+                <button class="answer-btn w-full text-left px-5 py-4 rounded-xl border border-stone-200 hover:border-stone-900 active:bg-stone-50 transition-all font-bold text-stone-700 flex justify-between items-center group" data-score="2">
+                    <span class="text-[14px] md:text-base">드물게 관찰되거나 도움이 필요해요</span>
+                    <span class="text-stone-300 group-hover:text-stone-900 text-lg">🤔</span>
+                </button>
+                <button class="answer-btn w-full text-left px-5 py-4 rounded-xl border border-stone-200 hover:border-stone-900 active:bg-stone-50 transition-all font-bold text-stone-700 flex justify-between items-center group" data-score="1">
+                    <span class="text-[14px] md:text-base">전혀 못하거나 아직 시도하지 않아요</span>
+                    <span class="text-stone-300 group-hover:text-stone-900 text-lg">🌱</span>
+                </button>
+            </div>
+            <div class="text-left mt-2">
+                <button id="btn-prev-question" class="text-xs font-bold text-stone-400 hover:text-stone-800 hidden py-2 px-1">← 이전 문항</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- VIEW 3: Loading -->
+    <main id="view-loading" class="view-section flex-grow flex flex-col px-5 pt-16 w-full bg-white max-w-2xl mx-auto">
+        <div class="w-8 h-8 border-3 border-stone-200 border-t-stone-900 rounded-full animate-spin mb-6"></div>
+        <h2 class="text-2xl font-extrabold text-stone-900 mb-2">결과 분석 중</h2>
+        <p id="loading-text" class="text-stone-500 font-medium text-sm">데이터를 안전하게 전송하고 있습니다.</p>
+        
+        <div class="mt-12 space-y-6 opacity-30 animate-pulse">
+            <div class="h-4 bg-stone-200 rounded w-1/3"></div>
+            <div class="h-28 bg-stone-200 rounded-xl w-full"></div>
+            <div class="h-4 bg-stone-200 rounded w-1/4 mt-8"></div>
+            <div class="h-16 bg-stone-200 rounded-xl w-full"></div>
+        </div>
+    </main>
+
+    <!-- VIEW 4: Detailed Results -->
+    <main id="view-results" class="view-section flex-grow w-full bg-white">
+        
+        <!-- [CAPTURE AREA START] -->
+        <div id="capture-area" class="w-full max-w-2xl mx-auto bg-white">
+            
+            <div class="px-5 pt-10 pb-6 bg-white text-center">
+                <span class="inline-block px-3 py-1 bg-indigo-50 text-indigo-700 font-black rounded-full text-[10px] mb-3 uppercase tracking-widest border border-indigo-100">Math Brain Diagnostic Report</span>
+                <h1 class="text-[28px] md:text-3xl font-black text-stone-900 tracking-tight leading-tight"><span id="result-title-name" class="text-indigo-600"></span> 맞춤 발달 리포트</h1>
+                <p class="text-stone-500 mt-2 text-sm font-medium" id="result-subtitle"></p>
+            </div>
+
+            <div class="w-full h-2.5 bg-stone-100"></div>
+
+            <div class="px-5 py-8 bg-white" id="holistic-diagnosis"></div>
+
+            <div class="w-full h-2.5 bg-stone-100"></div>
+
+            <div class="px-5 py-8 bg-white">
+                <h2 class="text-lg font-extrabold text-stone-900 mb-2">수학적 두뇌 프로필</h2>
+                <div class="chart-container"><canvas id="resultChart"></canvas></div>
+            </div>
+
+            <div class="w-full h-2.5 bg-stone-100"></div>
+
+            <!-- 디테일이 복구된 전문가 처방전 컨테이너 -->
+            <div class="px-5 py-8 bg-white bg-stone-50/30">
+                <div id="prescription-content" class="flex flex-col space-y-8"></div>
+            </div>
+
+            <div class="py-8 bg-stone-50 text-center text-stone-400 text-[11px] font-medium border-t border-stone-100">
+                본 리포트는 인지 심리학을 기반으로 한 영유아 두뇌 진단 솔루션에서 생성되었습니다.<br>
+                <span class="font-bold tracking-wider mt-1 block">ⓒ ISEO Math Brain Lab. All rights reserved.</span>
+            </div>
+            
+        </div>
+        <!-- [CAPTURE AREA END] -->
+
+        <!-- 비즈니스 / 상호작용 버튼 영역 -->
+        <div class="max-w-2xl mx-auto px-5 pb-24 hide-on-capture flex flex-col items-center bg-white border-t border-stone-100">
+            <div class="grid grid-cols-1 w-full gap-3 mt-6 mb-10">
+                <button id="btn-save-image" class="w-full bg-stone-900 text-white font-bold py-4 rounded-xl active:scale-[0.98] transition-all flex justify-center items-center gap-2">
+                    <span class="text-xl">📸</span> 결과지 사진첩에 저장하기
+                </button>
+                <div class="grid grid-cols-2 gap-3 w-full">
+                    <button id="btn-share" class="bg-[#FEE500] text-[#191919] font-bold py-4 rounded-xl active:scale-[0.98] transition-all flex justify-center items-center gap-2">
+                        <span class="text-xl">💌</span> 결과 공유하기
+                    </button>
+                    <button id="btn-retake" class="bg-white border border-stone-200 text-stone-700 font-bold py-4 rounded-xl active:scale-[0.98] transition-all flex justify-center items-center gap-2">
+                        <span class="text-xl">🔄</span> 다시하기
+                    </button>
+                </div>
+            </div>
+
+            <div class="w-full bg-indigo-50 rounded-2xl p-6 text-left mb-4 flex justify-between items-center cursor-pointer active:bg-indigo-100 transition" onclick="alert('카카오톡 채널 또는 구글 폼 링크로 연결됩니다. (수익화 비즈니스 모델)')">
+                <div>
+                    <h3 class="text-indigo-900 text-[15px] font-extrabold mb-1">더 깊은 분석이 필요하신가요?</h3>
+                    <p class="text-indigo-700/80 text-[12px] font-medium">아동 발달 전문가의 1:1 맞춤 홈스쿨링 컨설팅</p>
+                </div>
+                <span class="bg-indigo-600 text-white text-xs font-bold px-3 py-2 rounded-lg whitespace-nowrap shadow-sm">신청하기</span>
+            </div>
+
+            <div class="w-full bg-stone-50 border border-stone-100 rounded-2xl p-4 text-center cursor-pointer active:bg-stone-100 transition flex items-center justify-between" onclick="alert('구글 애드센스, 쿠팡 파트너스 등 배너 광고가 들어갈 영역입니다.')">
+                <div class="text-left">
+                    <span class="text-stone-400 text-[10px] font-bold tracking-widest uppercase block mb-0.5">Sponsored</span>
+                    <p class="text-stone-700 text-[13px] font-bold">우리 아이 맞춤형 원목 교구 특가전</p>
+                </div>
+                <span class="text-stone-400 text-xl">›</span>
+            </div>
+        </div>
+    </main>
+
+    <!-- VIEW 5: Admin Dashboard -->
+    <main id="view-admin" class="view-section flex-grow max-w-5xl mx-auto px-5 py-8 w-full bg-white">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+            <div>
+                <h1 class="text-2xl font-extrabold text-stone-900 mb-1">고객 진단 데이터</h1>
+                <p class="text-stone-500 text-sm">진단에 참여한 고객들의 연락처 및 결과입니다.</p>
+            </div>
+            <button id="btn-admin-home" class="bg-stone-100 text-stone-700 text-sm font-bold py-2 px-5 rounded-lg active:bg-stone-200">홈으로</button>
+        </div>
+        <div id="admin-status" class="text-stone-500 text-sm mb-8 text-center py-10 bg-stone-50 rounded-xl border border-stone-100">
+            데이터를 불러오고 있습니다...
+        </div>
+        <div id="admin-list" class="grid grid-cols-1 md:grid-cols-2 gap-4 pb-12"></div>
+    </main>
+
+    <!-- 관리자 로그인 모달 -->
+    <div id="admin-login-modal" class="hidden fixed inset-0 bg-black/40 backdrop-blur-sm z-[100] flex items-center justify-center p-5 transition-opacity">
+        <div class="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl">
+            <h3 class="text-lg font-bold text-stone-900 mb-1">관리자 메뉴</h3>
+            <p class="text-[13px] text-stone-500 mb-5">데이터 모아보기는 관리자만 접근할 수 있습니다.</p>
+            <input type="password" id="admin-pwd" placeholder="비밀번호 입력" class="w-full px-4 py-3 rounded-xl border border-stone-200 focus:border-stone-900 outline-none text-center font-bold mb-4">
+            <div class="flex gap-2">
+                <button id="btn-admin-cancel" class="flex-1 py-3 rounded-xl font-bold text-stone-600 bg-stone-100 active:bg-stone-200">취소</button>
+                <button id="btn-admin-confirm" class="flex-1 py-3 rounded-xl font-bold text-white bg-stone-900 active:bg-stone-800">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FIREBASE & LOGIC SCRIPT -->
+    <script type="module">
+        import { initializeApp as firebaseInitializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore as firebaseGetFirestore, collection, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAgxb1Fhja4tyUDhj8uC39zkUwqvgzLy-I",
+            authDomain: "preschool-math-diagnostic-tool.firebaseapp.com",
+            projectId: "preschool-math-diagnostic-tool",
+            storageBucket: "preschool-math-diagnostic-tool.firebasestorage.app",
+            messagingSenderId: "760627238450",
+            appId: "1:760627238450:web:76de599390e9a70ad3ce2b"
+        };
+        
+        const app = firebaseInitializeApp(firebaseConfig);
+        const dbFirestore = firebaseGetFirestore(app);
+
+        let profile = { submitter: '', phone: '', name: '', gender: '', ageStage: '' };
+        let state = { logic: [0,0,0], space: [0,0,0], quantity: [0,0,0], counting: [0,0,0] };
+        let flatQuestions = []; 
+        let currentQIndex = 0;
+        let radarChart = null;
+
+        const dict = {
+            boy: { toy1: '자동차', toy2: '공룡', toy3: '로봇', toy4: '기차', color1: '파란색', color2: '초록색' },
+            girl: { toy1: '인형', toy2: '토끼', toy3: '소꿉놀이', toy4: '머리핀', color1: '분홍색', color2: '노란색' }
+        };
+
+        const hasJongSeong = (str) => {
+            if(!str) return false;
+            const lastChar = str.charCodeAt(str.length - 1);
+            if (lastChar < 0xAC00 || lastChar > 0xD7A3) return false;
+            return (lastChar - 0xAC00) % 28 > 0;
+        };
+
+        const parseText = (text) => {
+            if(!text) return '';
+            let parsed = text.replace(/{name}/g, profile.name);
+            const words = dict[profile.gender] || dict.girl;
+            parsed = parsed.replace(/{toy1}/g, words.toy1).replace(/{toy2}/g, words.toy2)
+                           .replace(/{toy3}/g, words.toy3).replace(/{toy4}/g, words.toy4)
+                           .replace(/{color1}/g, words.color1).replace(/{color2}/g, words.color2);
+            parsed = parsed.replace(/{이가}/g, hasJongSeong(profile.name) ? '이가' : '가')
+                           .replace(/{은는}/g, hasJongSeong(profile.name) ? '은' : '는')
+                           .replace(/{을를}/g, hasJongSeong(profile.name) ? '을' : '를')
+                           .replace(/{아야}/g, hasJongSeong(profile.name) ? '아' : '야');
+            return parsed;
+        };
+
+        // --- 2. DB (스텝 분리 및 디테일 복원) ---
+        // action 항목에 <br> 태그를 사용하여 1. 2. 3. 단계를 명확히 구분하도록 복구했습니다.
+        const dbData = {
+            stage1: [
+                { id: 'logic', icon: '👟', title: '분류와 짝짓기', questions: ['두 개의 똑같은 {toy1}(또는 양말)을 찾아 맞대어 보나요?', '모양 맞추기 상자의 동그라미 구멍에 도형을 넣으려 시도하나요?', '엄마(아빠)가 짝짜꿍을 하면 똑같이 행동을 따라 하나요?'], feedback: { low: { level: '탐색기', reason: '분류의 가장 기초는 "나와 세상이 다르다"는 것을 인지하는 것입니다. 시각적 대비를 주어 다름을 느끼게 해야 합니다.', prep: '아빠 양말, {name} 양말', action: '1. 아주 큰 아빠 양말과 아주 작은 {name} 양말을 나란히 놓습니다.<br>2. "이건 아빠 거 엄청 크다! 이건 {name} 거 작다!" 라며 크기와 모양의 다름을 오버액션으로 인지시켜 주세요.', tip: '아직 똑같은 것을 짝짓는 것은 어렵습니다. 탐색 자체를 지지해 주세요.', next: '비슷한 크기의 양말 두 개로 같은 것 찾기를 시도하세요.' }, mid: { level: '모방기', reason: '신체 모방(따라 하기)은 대상의 특성을 파악하여 짝을 짓는 수학적 뇌 회로의 기초 공사입니다.', prep: '똑같은 {toy1} 2개', action: '1. 부모님이 먼저 두 장난감을 맞대며 "우와 똑같네! 뽀뽀~" 시범을 보입니다.<br>2. 아이의 손에 장난감을 하나 쥐여주고 부딪혀 보도록 유도하세요.', tip: '잘 따라 한다면 박수 치기, 만세 하기 등 신체 모방 놀이도 자주 해주세요.', next: '색깔만 다르고 모양이 같은 장난감을 부딪히게 해보세요.' }, high: { level: '인지기', reason: '3차원 공간에서 도형의 모양(동그라미, 세모)을 시각과 촉각으로 수집하여 분류하는 고차원 과정입니다.', prep: '기본 모양 끼우기 퍼즐', action: '1. 가장 끼우기 쉬운 동그라미 조각만 줍니다.<br>2. 아이가 스스로 구멍에 넣을 때까지 기다려줍니다.<br>3. 성공하면 "동그라미가 쏙 들어갔네!" 하고 도형의 이름을 명확히 알려주세요.', tip: '안 들어가도 부모님이 손을 쥐고 넣어주지 마세요. 이리저리 돌리는 과정이 뇌를 씁니다.', next: '네모, 세모 등 각진 도형 끼우기를 시작하세요.' } } },
+                { id: 'space', icon: '🐘', title: '공간 위상', questions: ['서랍을 열거나 상자 안에 물건을 쉴 새 없이 넣고 빼나요?', '의자 밑으로 기어 들어가거나 이불 터널 통과하기를 즐기나요?', '크기가 확연히 다른 두 물건 중 큰 것을 집어 들려 하나요?'], feedback: { low: { level: '탐색기', reason: '이 시기의 아이들은 눈으로 공간을 파악하기 전, 온몸을 던져 공간의 깊이와 넓이를 체득합니다.', prep: '아이가 들어갈 만한 큰 종이 상자', action: '1. 거실에 큰 상자나 빨래 바구니를 둡니다.<br>2. 아이를 안에 앉혀주고 "상자 안에 쏙! 들어갔네" 말해줍니다.<br>3. "이제 밖으로 뿅!" 하며 안과 밖을 몸으로 체험하게 하세요.', tip: '이불을 덮어주며 "까꿍" 놀이를 하는 것도 훌륭한 공간 놀이입니다.', next: '상자 여러 개를 이어 붙여 터널을 만들어주세요.' }, mid: { level: '조작기', reason: '용기 안에 물건을 넣고 빼는 반복 행동은 \'부피(Volume)\'와 \'용적\'의 개념을 뇌에 프로그래밍하는 위대한 실험입니다.', prep: '바구니와 작은 {toy2} 여러 개', action: '1. 바구니에 물건을 넣으며 "들어간다 쏙!" 소리를 냅니다.<br>2. 아이가 바구니를 뒤집어엎게 내버려 둡니다.<br>3. 어지른다고 화내지 마시고 "우와 밖으로 다 나왔네!" 라며 공간 변화를 중계해주세요.', tip: '손을 쓰는 조작 놀이가 공간 지각력을 극대화합니다.', next: '입구가 좁은 통(페트병 등)에 작은 물건 넣기를 해보세요.' }, high: { level: '인지기', reason: '물건의 상대적 크기를 가늠하고, 그 크기가 특정 공간에 들어갈 수 있는지 예측하는 능력이 싹틉니다.', prep: '크기가 다른 플라스틱 통 2개', action: '1. 큰 통과 작은 통을 나란히 놓습니다.<br>2. "큰 통엔 큰 {toy1}, 작은 통엔 작은 {toy1}"을 넣는 시범을 보입니다.<br>3. 아이가 스스로 크기에 맞춰 넣도록 유도해 보세요.', tip: '아이가 실수로 작은 통에 큰 물건을 구겨 넣으려 할 때, 안 들어가는 것을 스스로 깨닫게 두세요.', next: '러시아 인형(마트료시카)처럼 겹쳐 넣는 컵 쌓기 장난감을 주세요.' } } },
+                { id: 'quantity', icon: '🍓', title: '수량 직관', questions: ['과자나 음료수가 다 떨어졌을 때 손을 흔들며 "없다"를 표현하나요?', '수북한 간식 접시와 1개만 있는 접시 중 망설임 없이 많은 쪽을 고르나요?', '양손에 장난감을 하나씩(총 2개) 꼭 쥐고 다니는 것을 좋아하나요?'], feedback: { low: { level: '탐색기', reason: '수학의 가장 위대한 발견인 0(Zero, 없음)의 개념을 일상에서 시각적으로 깨우치는 단계입니다.', prep: '아이가 다 먹은 빈 간식 그릇', action: '1. 아이가 간식을 다 먹었을 때 그릇을 집어 듭니다.<br>2. 빈 그릇 바닥을 가리키며 양손을 펼치고 "우와, 다 먹었네! 하나도 없네(0)!"를 오버액션으로 보여주세요.<br>3. 아이가 손을 흔드는 "없다" 제스처를 따라 하도록 유도합니다.', tip: '무언가 눈앞에서 사라지는 경험이 수학적 추상 사고의 시작입니다.', next: '손수건 밑에 물건을 숨기고 "어? 없네!" 까꿍 놀이로 확장하세요.' }, mid: { level: '직관기', reason: '수를 1,2,3 세지 않아도 눈만으로 덩어리의 크기를 비교하는 우뇌의 수량 직관이 발달합니다.', prep: '좋아하는 작은 과자나 과일', action: '1. 양쪽 접시에 확연히 차이 나게 간식을 담습니다 (예: 5개 vs 1개).<br>2. "어느 쪽이 더 많지? {name}{은는} 많은 거 먹어~" 라며 접시를 내밉니다.<br>3. 아이가 많은 쪽을 선택하면 "우와 엄청 많다!"라고 언어로 확정 지어주세요.', tip: '조금 차이 나는 것(3개 vs 4개)은 아직 구별하기 힘듭니다. 대비를 확실히 주세요.', next: '장난감을 한 무더기 쌓아주고 상황극을 하세요.' }, high: { level: '대응기', reason: '나의 양손(2개)과 물건 2개를 1:1로 매칭시키는 신체적 대응은 숫자 "2"를 온전히 체득하는 필수 과정입니다.', prep: '{toy1} 2개', action: '1. 아이의 양손에 {toy1}{을를} 하나씩 쥐여줍니다.<br>2. "왼손에 하나! 오른손에 하나!" 라고 리듬감 있게 말해주세요.<br>3. 두 장난감을 가슴 앞에서 쾅 부딪히게 유도합니다.', tip: '이 시기 아이들이 양손에 하나씩 꼭 쥐고 다니는 것은 뇌가 대칭과 1:1 대응을 연습하는 중이랍니다.', next: '아이 손, 엄마 손, 아빠 손에 스티커를 하나씩(1:1로) 붙여주세요.' } } },
+                { id: 'counting', icon: '🔢', title: '수 세기 발화', questions: ['계단을 오르며 "하나, 둘, 셋" 리듬을 타면 몸을 흔들고 좋아하나요?', '엄마가 손가락 하나를 펴서 보여주면, 아이도 검지손가락 하나를 펴보려 하나요?', '그림책의 과일이나 동물들을 손바닥으로 마구 치면서 관심을 보이나요?'], feedback: { low: { level: '노출기', reason: '아직 숫자의 의미는 모릅니다. "가,나,다" 처럼 순서가 정해진 단어들의 리듬 패턴을 청각적으로 뇌에 새겨야 합니다.', prep: '계단, 그네, 미끄럼틀 등', action: '1. 아이를 안고 계단을 오르거나 그네를 밀어줄 때를 활용합니다.<br>2. 동작의 박자에 딱 맞춰 "하~나! 두~울! 세~엣!" 하고 노래 부르듯 외쳐주세요.<br>3. 기저귀를 갈 때 다리를 주무르며 "하나, 둘" 마사지해 주셔도 좋습니다.', tip: '수를 외우게 하려는 압박감 없이 배경음악처럼 깔아주는 것이 포인트입니다.', next: '아이의 신체 부위(눈 하나, 코 하나)를 짚어주며 숫자를 말해주세요.' }, mid: { level: '모방기', reason: '눈으로 보는 사물과 귀로 듣는 숫자, 손가락의 움직임을 동기화시키는 합리적 수세기의 기초입니다.', prep: '그림이 큼직한 책이나 포스터', action: '1. 책을 펼쳐 놓고 아이의 검지손가락을 가볍게 잡습니다.<br>2. 사물을 하나 짚으면서 동시에 "하나!", 다음 사물을 짚으며 "둘!" 천천히 읽어줍니다.<br>3. 손가락이 움직이는 속도와 입에서 나오는 숫자의 속도를 정확히 일치시키세요.', tip: '아이가 마구잡이로 여러 개를 짚을 때는 부모님이 속도를 늦춰 한 개에 집중하게 해주세요.', next: '실제 장난감 블록 3개를 바닥에 놓고 하나씩 짚으며 세어보세요.' }, high: { level: '발화기', reason: '숫자가 단순히 듣는 소리를 넘어, 자신이 상황을 주도하고 신호가 되는 "사회적 도구"임을 깨닫습니다.', prep: '달리기나 미끄럼틀 타기 직전', action: '1. 출발하기 전 항상 뜸을 들이며 "준비~ 하~나, 두~울" 까지만 말합니다.<br>2. 아이가 입을 달싹이며 "셋!"을 외칠 때까지 눈을 맞추며 기다려줍니다.<br>3. 아이가 발화하면 과장되게 환호하며 출발하세요!', tip: '숫자가 자신에게 즐거움을 가져다주는 마법의 주문처럼 느끼게 해주세요.', next: '"숨바꼭질할까? 1, 2, 3 숨어라!" 놀이로 숫자의 연속성을 확장하세요.' } } }
+            ],
+            stage2: [
+                { id: 'logic', icon: '👟', title: '속성 분류와 짝짓기', questions: ['{color1} 블록과 {color2} 블록처럼 색깔이 확연히 다른 것을 끼리끼리 모을 수 있나요?', '빨래 갠 무더기 속에서 아빠 양말, 엄마 양말의 짝을 찾아낼 수 있나요?', '{toy1}와 {toy2}{을를} 한 상자에 섞어두면 다른 상자로 분리할 수 있나요?'], feedback: { low: { level: '탐색기', reason: '색깔, 모양 등 사물의 \'속성\'을 기준으로 집합을 나누는 것은 수학적 집합론의 가장 기본이 되는 사고 과정입니다.', prep: '색종이 2장과 장난감들', action: '1. 바닥에 {color1} 종이와 {color2} 종이를 넓게 깝니다.<br>2. "빨간색 친구들은 딸기 나라로 오세요~" 하며 부모님이 분류 시범을 보여주세요.<br>3. 아이가 장난감을 집었을 때 "어느 나라로 갈까?" 힌트를 주며 올리게 합니다.', tip: '처음엔 딱 두 가지 색상으로만 시작하세요. 기준이 복잡하면 아이가 흥미를 잃습니다.', next: '색상 분류가 익숙해지면 "부드러운 것/딱딱한 것" 촉감 분류로 넘어갑니다.' }, mid: { level: '분류기', reason: '일상생활 속에서 사물의 주인을 구별하여 짝을 찾는 행동은 고도의 관찰력과 기억력, 그리고 논리적 연결 능력을 요구합니다.', prep: '가족들의 양말들', action: '1. 세탁물을 갤 때 아이를 적극적으로 참여시킵니다.<br>2. "{name}{아야}, 이 커다란 아빠 양말 짝꿍은 어디 숨었을까?" 하며 탐정 놀이처럼 미션을 줍니다.<br>3. 아이가 찾아오면 "와! 똑같네! 정답!" 하고 크게 칭찬해 주세요.', tip: '실생활 심부름은 아이의 자존감과 독립심을 높이면서 분류 능력을 극대화하는 최고의 방법입니다.', next: '신발장에서 가족들의 신발을 자기 자리에 정리하는 미션을 줍니다.' }, high: { level: '응용기', reason: '단순히 시각적인 색이나 모양을 넘어, 사물의 본질적 형태(카테고리)를 구별하여 분류하는 추상적 사고가 발달합니다.', prep: '장난감 무더기와 바구니 2개', action: '1. 바구니 2개를 비워두고 각각 {toy1} 집, {toy2} 집으로 명명합니다.<br>2. 바닥에 섞인 장난감을 보며 "이제 모두 자기 집으로 가자!" 라고 외칩니다.<br>3. 아이가 스스로 각각의 바구니에 정확히 나누어 담도록 응원해 줍니다.', tip: '정리 정돈 습관과 수학적 집합 개념을 동시에 기를 수 있는 1석 2조 놀이입니다.', next: '"먹는 것(모형)"과 "입는 것(옷)"으로 용도를 구분하는 고차원 분류를 시도해 보세요.' } } },
+                { id: 'space', icon: '🐘', title: '측정과 공간 지각', questions: ['"제일 큰 거 줄래?" 하면 크기를 가늠하여 고를 수 있나요?', '"상자 안", "탁자 위", "소파 밑" 등 구체적인 위치 지시어를 알아듣고 행동하나요?', '{name}{이가} 블록을 위로 3단 이상 쓰러뜨리지 않고 겹쳐 쌓을 수 있나요?'], feedback: { low: { level: '위상인지기', reason: '단어만으로 3차원 공간의 위치(위상수학의 기초)를 머릿속에 그리는 능력이 깨어나는 중입니다.', prep: '아이가 좋아하는 작은 인형', action: '1. 인형을 가지고 숨바꼭질 상황극을 합니다.<br>2. 인형을 숨기며 "어? 곰돌이가 소파 <b>밑</b>에 숨었네!", "이제 식탁 <b>위</b>로 올라갔다!" 라며 위치 단어에 힘을 주어 말해주세요.<br>3. 아이에게 "곰돌이 의자 <b>뒤</b>에 숨겨줄래?" 하고 지시어를 따라 보게 합니다.', tip: '지시할 때 손가락으로 가리키기만 하지 마시고 꼭 위치 어휘를 소리 내어 들려주셔야 합니다.', next: '"안, 밖, 위, 아래"에서 나아가 "앞, 뒤, 옆" 등 더 세밀한 어휘를 사용하세요.' }, mid: { level: '비교측정기', reason: '크기, 길이 등은 1,2,3 숫자로 셀 수 없는 연속적인 양입니다. 이를 직접 대보며 비교하는 과정은 측정(Measurement)의 근본입니다.', prep: '아빠, 엄마, 아이 신발', action: '1. 현관에서 아빠 신발과 {name} 신발의 발바닥을 맞대어 봅니다.<br>2. "우와, 아빠 발은 엄~청 크다! {name} 발은 요만하게 작네~" 하며 상대적 크기를 언어로 비교해주세요.<br>3. "누구 발이 제일 크지?" 물으며 서열화를 경험하게 합니다.', tip: '"조금 크다", "훨씬 크다" 등 크기를 묘사하는 다양한 부사를 함께 쓰면 아주 좋습니다.', next: '두 개의 끈(실)을 나란히 두고 "어느 것이 더 길까?" 길이 비교로 확장하세요.' }, high: { level: '입체조작기', reason: '중력을 이기고 정확한 무게중심을 찾아 위로 쌓아 올리는 행위는 고도의 소근육 조절력과 3차원 공간 지각력을 증명합니다.', prep: '원목 블록이나 레고 듀플로', action: '1. 함께 블록을 하나씩 쌓으며 "위로, 위로!" 라고 공간의 확장을 말해줍니다.<br>2. 블록이 쓰러지면 "쿵! 떨어졌네, 이번엔 조심조심 맞춰보자"며 무게중심을 맞추게 유도합니다.<br>3. 5단 이상 쌓았다면 폭풍 칭찬과 함께 구조물의 높이를 감상하게 하세요.', tip: '부모님이 반듯하게 쌓아주기보다 삐뚤어지더라도 아이가 스스로 균형을 맞추게 두세요.', next: '세로로만 쌓지 말고, 가로로 기차처럼 길게 늘어놓는 평면 구성도 해보세요.' } } },
+                { id: 'quantity', icon: '🍓', title: '수량 직관', questions: ['간식이 수북한 쪽과 1개만 있는 쪽이 있을 때, 눈으로 보고 많은 쪽을 고르나요?', '가족에게 젤리를 "아빠 하나, 엄마 하나, 이서 하나" 공평하게 나눠주려 하나요?', '여러 개의 장난감 무리 중 "딱 하나만 주세요"라고 하면, 1개만 건네주나요?'], feedback: { low: { level: '직관기', reason: '숫자를 세어보지 않고도 덩어리의 규모를 눈으로 스캔하여 양을 파악하는 우뇌의 아날로그 감각이 예민해집니다.', prep: '작은 간식이나 여러 개', action: '1. 두 개의 그릇에 하나는 가득(5개 이상), 하나는 딱 1개만 담습니다.<br>2. "어느 쪽이 더 많지? {name}{이가} 많은 쪽 골라봐~" 라며 선택의 기회를 줍니다.<br>3. 아이가 덥석 많은 쪽을 고르면 "딩동댕! 아주 많네~" 라며 확신을 주세요.', tip: '아직 3개와 4개처럼 미세한 차이를 눈으로 구별하기는 힘듭니다. 확연한 대비를 보여주세요.', next: '액체의 양(물 반 컵 vs 가득 찬 컵)을 비교하는 직관 놀이를 해보세요.' }, mid: { level: '대응기', reason: '"나 하나, 너 하나" 나누어주는 1:1 대응 원리는 숫자를 세기 전 아이가 반드시 마스터해야 하는 필수 수학 규칙입니다.', prep: '가족 인원수와 똑같은 개수의 간식', action: '1. 간식 시간에 "{name}{이가} 나눠줄래?" 라며 분배의 역할을 줍니다.<br>2. 아이가 "아빠 하나, 엄마 하나, {name} 하나" 입에 넣어줄 때마다 즐겁게 받아먹습니다.<br>3. 남거나 모자라지 않고 딱 맞게 분배되는 신기함을 경험하게 하세요.', tip: '이 과정이 나중에 나눗셈과 분수의 가장 기초적인 개념으로 자리 잡습니다.', next: '인형 3개를 앉혀두고 숟가락 3개를 1:1로 짝지어 세팅하는 소꿉놀이를 하세요.' }, high: { level: '분리기', reason: '수많은 덩어리(전체) 속에서 "1"이라는 단위(부분)를 정확히 분리하여 인식하는 것은 수 개념 형성의 대단한 발전입니다.', prep: '바구니에 담긴 무더기', action: '1. 아이에게 손바닥을 펼쳐 보이며 단호하지만 부드럽게 요청합니다.<br>2. "{name}{아야}, 여기서 딱! 한 개만 엄마 손에 올려줘!"<br>3. 아이가 여러 개를 쥐려다 1개만 쏙 빼서 주면 "정확해! 하나(1) 고마워!" 하고 박수 쳐 주세요.', tip: '아이가 처음에 한 주먹을 다 주려고 하면, 부모님이 하나만 쏙 빼는 시범을 다시 보여주세요.', next: '1개 추출이 완벽해지면 "이번엔 딱 두 개만 줘볼래?"로 난이도를 살짝 높이세요.' } } },
+                { id: 'counting', icon: '🔢', title: '기초 수 세기', questions: ['물건들을 손가락으로 짚으면서 무언가 세는 듯한 시늉을 하나요?', '엄마가 "하나, 둘..." 세어주면 마지막에 "셋!" 하고 따라 외치나요?', '일상에서 "하나", "둘", "많다" 같은 단어의 뉘앙스를 어렴풋이 아는 것 같나요?'], feedback: { low: { level: '발화기', reason: '숫자가 그저 듣는 소리가 아니라 자신이 뱉었을 때 재미있는 상황이 벌어지는 "마법의 주문"처럼 인식하는 단계입니다.', prep: '놀이터 미끄럼틀이나 그네', action: '1. 아이와 몸을 쓰는 놀이를 할 때 구령을 붙입니다.<br>2. 내려가기 직전 "준비~ 하~나! 두~울! 셋!" 하며 힘차게 외칩니다.<br>3. 아이 스스로 "셋"이라는 발화를 즐겁게 입 밖으로 내뱉도록 유도하세요.', tip: '이 시기의 수세기는 수학이라기보다 언어 유희에 가깝습니다. 리듬감을 즐기세요.', next: '계단을 오르내릴 때 발걸음에 맞춰 수를 세는 훈련을 지속하세요.' }, mid: { level: '지칭기', reason: '눈(시각적 사물)과 귀로 듣는 숫자(청각), 그리고 손가락의 움직임(운동)을 동기화시키는 합리적 수세기의 기초입니다.', prep: '사물이 큼직하게 그려진 그림책', action: '1. 책을 펼쳐 놓고 아이의 검지손가락을 가볍게 쥡니다.<br>2. 그림을 하나 짚으며 "하나!", 다음 그림을 짚으며 "둘!" 천천히 짚고 말합니다.<br>3. 손가락이 움직이는 찰나에 숫자 소리가 정확히 매칭되도록 부모님이 속도를 조절해 주세요.', tip: '아이가 마구잡이로 여러 개를 짚을 때는 부모님이 속도를 늦춰 한 개에 집중하게 해주세요.', next: '실제 장난감 블록 3개를 바닥에 놓고 하나씩 짚으며 세어보세요.' }, high: { level: '합리기', reason: '"1,2,3을 다 세고 났더니 결국 이 전체 덩어리가 3개구나!" 라는 기수성(Cardinality)의 원리를 어렴풋이 깨닫게 하는 결정적 문장입니다.', prep: '아이 손에 쥘 수 있는 블록이나 간식 3개', action: '1. 물건 3개를 하나씩 짚으며 함께 끝까지 셉니다 ("하나, 둘, 셋!").<br>2. 다 센 직후 물건 전체를 두 손으로 크게 감싸 안으며 말합니다.<br>3. "맞아! 그래서 우리 이서한테 모두 <b>세 개</b>가 있네!" 라고 결론을 맺어주세요.', tip: '처음엔 아이가 무슨 말인지 몰라도 부모님이 계속해서 결론을 내어주면 어느 순간 유레카를 경험합니다.', next: '아이가 다 센 후 부모님이 "그래서 모두 몇 개지?"라고 역으로 질문을 던져 보세요.' } } }
+            ],
+            stage3: [
+                { id: 'logic', icon: '👟', title: '패턴과 속성 분류', questions: ['"빨간색 동그라미 찾아줄래?" 처럼 두 가지 속성이 결합된 지시를 알아듣나요?', '{toy1}-{toy2}-{toy1}-{toy2} 간단한 규칙 패턴을 눈치채나요?', '가족들의 물건을 섞어놓아도 누구 것인지 소유를 정확히 분류하나요?'], feedback: { low: { level: '복합분류기', reason: '뇌가 하나의 단일 속성(색깔만)을 넘어서, 두 가지 이상의 정보(색깔+형태)를 동시에 작업기억에 올려 처리하는 인지적 비약이 일어납니다.', prep: '모양과 색깔이 다양한 블록 무더기', action: '1. 블록을 흩어놓고 구체적인 미션을 줍니다.<br>2. "이서야, <b>빨간색</b>이면서 <b>세모 모양</b>인 블록 찾아볼까?"<br>3. 아이가 헤매면 부모님이 먼저 "여깄네! 빨갛고 뾰족한 세모!" 라며 찾아서 보여주세요.', tip: '두 가지 기준이 어려우면 다시 색깔이나 모양 단일 기준으로 잠시 돌아가 성취감을 주세요.', next: '"파란색이면서 바퀴가 달린 것" 찾아오기 등 일상생활 속 복합 분류로 응용하세요.' }, mid: { level: '소유분류기', reason: '물건의 시각적 형태뿐만 아니라, 눈에 보이지 않는 "사회적 관계와 소유권"이라는 추상적 기준을 수학적 분류에 결합하는 뛰어난 사고입니다.', prep: '현관에 뒤섞인 가족들의 신발들', action: '1. 외출 후 돌아왔을 때 정리 반장을 시킵니다.<br>2. "우와 엉망진창이네. 아빠 신발, 엄마 신발, 이서 신발 끼리끼리 나누어줄래?"<br>3. 아이가 정확히 3분류를 해내면 책임감에 대한 큰 칭찬을 해줍니다.', tip: '분류 놀이는 이렇게 일상의 심부름과 결합할 때 아이의 몰입도가 가장 높습니다.', next: '수건 갤 때 "큰 수건은 아빠 거, 작은 수건은 이서 거" 크기와 소유를 결합해 보세요.' }, high: { level: '패턴인지기', reason: '사물이 나열된 순서 속에서 일정한 규칙성(Pattern)을 찾아내어 다음을 예측하는 능력은 훗날 대수학(방정식, 함수)의 가장 강력한 기초 뼈대가 됩니다.', prep: '막대기와 썰어놓은 과일(바나나, 딸기 등) 또는 색상 블록', action: '1. 과일 꼬치를 만들며 소리 내어 규칙을 말합니다.<br>2. "딸기, 바나나, 딸기, 바나나... 어? 다음엔 누가 올 차례지?"<br>3. 아이가 스스로 다음 패턴(딸기)을 꽂아 완성하도록 뜸을 들여주세요.', tip: '처음엔 A-B-A-B 의 가장 단순한 교차 패턴으로 훈련하는 것이 좋습니다.', next: 'A-B 패턴을 마스터했다면 A-A-B-A-A-B 패턴으로 난이도를 올리세요.' } } },
+                { id: 'space', icon: '🐘', title: '공간 위상과 측정', questions: ['"앞, 뒤, 옆, 사이" 와 같이 기준점에 따른 세밀한 공간 지시어를 이해하나요?', '퍼즐이나 레고가 안 들어가면 스스로 요리조리 돌려가며 맞추려 하나요?', '기차처럼 늘어선 두 장난감을 보고 "어느 쪽이 길어?" 단번에 맞추나요?'], feedback: { low: { level: '위상기', reason: '단순한 상하좌우를 넘어, 특정 사물을 기준으로 공간이 어떻게 형성되는지(앞, 뒤, 옆) 3차원적 위상 공간을 정밀하게 이해합니다.', prep: '종이 상자와 좋아하는 인형', action: '1. 상자를 기준점으로 두고 인형을 이동시킵니다.<br>2. "곰돌이가 상자 <b>앞</b>에 있네! 이번엔 상자 <b>뒤</b>로 숨자!"<br>3. 아이에게 지시하여 "곰돌이 상자 <b>옆</b>에 눕혀줄래?" 미션을 수행하게 하세요.', tip: '공간 지시어는 부모님이 일상에서 습관적으로 자주, 정확하게 사용해 주셔야 늡니다.', next: '"상자와 탁자 <b>사이</b>에 쏙 들어갔네!" 라며 두 사물 간의 관계어를 추가하세요.' }, mid: { level: '회전기', reason: '물체를 180도, 90도 회전시켰을 때 모양이 어떻게 변하는지 머릿속으로 시뮬레이션하는 고도의 공간 조작 능력이 시동을 걉니다.', prep: '모양이 복잡한 꼭지 퍼즐이나 조립 블록', action: '1. 아이가 퍼즐 구멍에 조각을 잘못 끼우고 끙끙댈 때 지켜봅니다.<br>2. <b>절대 부모님이 손을 잡아 돌려 끼워주지 마세요!</b><br>3. "안 들어가네? 방향을 휙! 돌려볼까?" 말로 힌트만 주며 스스로 돌려 성공하게 만드세요.', tip: '막혀서 짜증 내고 돌려보는 그 순간의 시행착오가 뇌에서 공간을 학습하는 핵심 순간입니다.', next: '레고 듀플로처럼 요철을 정확히 맞춰 끼우는 입체 조립 블록을 제공하세요.' }, high: { level: '길이측정기', reason: '크기뿐만 아니라 "길이"라는 새로운 선형적 연속량의 개념을 도입하여, 시각적으로 비교하고 측정하는 능력을 기릅니다.', prep: '{toy4} 여러 개, 또는 길쭉한 블록들', action: '1. {toy4}를 이어 붙여 두 줄의 기차를 만듭니다 (하나는 5칸, 하나는 3칸).<br>2. 두 기차의 출발선을 똑같이 맞추어 나란히 둡니다.<br>3. "우와! 어느 기차가 더 <b>길~지?</b>" 하며 길이가 긴 쪽을 찾게 하세요.', tip: '반드시 출발선을 동일하게 맞춰주어야 아이가 정확한 길이 비교를 할 수 있습니다.', next: '색연필이나 막대기 여러 개를 길이 순서대로 나열해 보세요.' } } },
+                { id: 'quantity', icon: '🍓', title: '수량 직관 (정교화)', questions: ['3개 이하의 물건은 세어보지 않고도 한눈에 몇 개인지 아나요?', '가족들에게 간식을 공평하게 하나씩 번갈아 가며 나누어 줄 줄 아나요?', '"1, 2, 3" 같은 숫자 기호(글자) 모양에 관심을 갖나요?'], feedback: { low: { level: '직관강화기', reason: '소수의 무리(1~3개)를 일일이 세지 않고 한눈에 파악하는 능력(Subitizing)은 훗날 빠르고 정확한 덧셈 뺄셈 암산의 최고 무기가 됩니다.', prep: '부모님의 손가락, 또는 바둑알 3개', action: '1. 아이 눈앞에 손가락 2개나 3개를 아주 잠깐(1초) 쫙 펴서 보여주고 주먹을 쥡니다.<br>2. "방금 손가락 몇 개였게~?" 스피드 퀴즈를 냅니다.<br>3. 아이가 세지 않고 "2개!" 맞추면 엄청난 속도에 감탄해 주세요.', tip: '3개까지는 뇌가 한눈에 인식할 수 있습니다. 4개부터는 세어야 하므로 3개까지만 훈련하세요.', next: '주사위나 도미노의 점 개수를 보고 숫자를 빠르게 맞추는 게임을 해보세요.' }, mid: { level: '분배기', reason: '물건을 사람 수에 맞춰 공평하게 나누는 과정은, 초등학교 3학년에 등장하는 "나눗셈(Division)"의 가장 본질적이고 직관적인 기초 원리입니다.', prep: '가족 수의 2배 정도 되는 간식 (예: 6개)', action: '1. 간식을 중앙에 두고 "우리 세 명 똑같이 나눠 먹자" 제안합니다.<br>2. 부모님이 먼저 "아빠 하나, 이서 하나, 엄마 하나" 돌아가며 나누는 시범을 보입니다.<br>3. 다음 턴에는 아이가 직접 돌아가며 하나씩 배분하도록 지켜봐 주세요.', tip: '만약 개수가 안 맞아서 누군가 못 받으면 "어? 아빠는 없네?" 하며 수량의 불일치를 인지하게 하세요.', next: '식사 시간에 인원수에 맞춰 숟가락과 젓가락을 상에 세팅하는 당번을 시키세요.' }, high: { level: '기호인지기', reason: '이제껏 눈으로 본 "실제 양(Quantity)"과 소리로 들은 "숫자 이름"을 종이에 적힌 추상적인 "숫자 기호(Symbol)"와 3각 편대로 연결하는 위대한 시점입니다.', prep: '집 안의 숫자 자석, 달력, 엘리베이터 버튼', action: '1. 엘리베이터를 탈 때 층수 버튼을 가리키며 묻습니다.<br>2. "우와 저기 동글동글 3이 있네! 우리가 3층에 가나 봐!"<br>3. 아이가 생활 반경 안에서 숫자 기호를 스폰지처럼 빨아들이도록 수다를 떨어주세요.', tip: '억지로 앉혀놓고 숫자 쓰기 공부를 시킬 필요가 전혀 없습니다. 환경적 노출이 최우선입니다.', next: '숫자 자석 1,2,3을 바닥에 깔아놓고 "2 찾아오세요!" 심부름을 시켜보세요.' } } },
+                { id: 'counting', icon: '🔢', title: '합리적 수 세기', questions: ['물건을 빼먹거나 두 번 세지 않고 정확히 하나씩 짚으며 순서대로 세나요?', '다 센 직후 "그래서 모두 몇 개야?"라고 물었을 때 마지막 숫자를 대답하나요?', '로켓 발사처럼 5에서 1까지 거꾸로 세는 놀이를 좋아하나요?'], feedback: { low: { level: '수창기', reason: '손가락 운동(가리키기)과 청각(수 이름), 시각(사물)이 1:1 대응 원리에 맞춰 오차 없이 완벽한 앙상블을 이루도록 신경망을 정교하게 훈련합니다.', prep: '{toy3} 5개', action: '1. 장난감 5개를 바닥에 일렬로 보기 좋게 나열합니다.<br>2. 아이의 손가락을 펴고 정확히 물건을 터치하는 순간에만 숫자를 소리 내어 셉니다.<br>3. 아이가 물건을 빼먹고 입만 빨리 세려고 하면 다시 템포를 늦춰서 손과 입을 맞추게 하세요.', tip: '물건이 무질서하게 흩어져 있으면 세기 어렵습니다. 처음엔 반드시 한 줄로 줄을 세워주세요.', next: '한 줄로 세는 것이 완벽해지면 물건들을 원형이나 무작위로 흩어놓고 세어보게 하세요.' }, mid: { level: '기수기', reason: '수 세기의 가장 큰 목적, 즉 마지막으로 호명된 숫자가 바로 이 집합의 "총 개수(기수성)"를 의미한다는 깨달음을 드디어 얻는 순간입니다.', prep: '아이가 먹을 작은 간식들', action: '1. 아이가 간식 4개를 다 세는 것을 끝까지 지켜봅니다.<br>2. 다 센 직후 물건 전체를 두 손으로 감싸며 <b>"그래서 모두 몇 개지?"</b>라고 질문 던집니다.<br>3. 아이가 다시 "하나, 둘.." 세려 하지 않고 당당하게 "4개!"라고 말할 때까지 기다려주고 폭풍 칭찬합니다.', tip: '이 기수성을 획득하지 못하면 나중에 "5더하기 3은?" 할 때 처음부터 다시 1부터 세어야 합니다.', next: '5개의 물건을 다 세고 난 후 수건으로 덮고 "안에 몇 개 있지?" 기억하게 하세요.' }, high: { level: '역산기', reason: '수의 순서를 거꾸로 조작하는 능력은 수의 계열성에 대한 깊은 이해를 바탕으로 하며, 초등 1학년 뺄셈(-)을 학습할 때 결정적인 치트키가 됩니다.', prep: '몸으로 하는 상황극', action: '1. 아이를 안고 빙글빙글 돌기 전이나 로켓 쏘듯 위로 들어 올리기 전을 활용합니다.<br>2. <b>"자, 로켓 발사 준비! 5, 4, 3, 2, 1, 발사 슈우웅!"</b> 하며 거꾸로 카운트다운을 외칩니다.<br>3. 일상에서 역순 카운트다운을 긴장감 있고 즐거운 신호로 만들어주세요.', tip: '거꾸로 세는 것은 어른에게도 에너지가 드는 뇌 활동입니다. 놀이를 통해 즐겁게 노출해 주세요.', next: '계단을 내려갈 때 10부터 1까지 거꾸로 세며 내려가기를 시도해 보세요.' } } }
+            ],
+            stage4: [
+                { id: 'logic', icon: '👟', title: '논리와 규칙 추론', questions: ['분류한 뒤 "왜 이쪽에 놓았어?" 물으면 자신만의 이유를 말할 수 있나요?', '패턴을 보여주면 다음엔 어떤 물건이 올지 유추해 내나요?', '어제, 오늘, 내일 등 시간의 흐름을 어렴풋이 이해하나요?'], feedback: { low: { level: '논리기', reason: '정답이 정해진 수학이 아니라, 스스로 분류 기준을 설정하고 그 이유를 타인에게 논리적으로 설명하는 과정은 메타인지와 융합적 사고의 끝판왕입니다.', prep: '다양하고 잡동사니 같은 장난감 바구니', action: '1. 아이가 혼자 물건들을 무리 지어 놀고 있을 때 부드럽게 개입합니다.<br>2. "오, 이서야 이 친구들은 왜 여기 모여있어?" 질문하여 아이의 의도를 묻습니다.<br>3. "얘네는 바퀴가 있어서요", "얘네는 맘마 먹는 애들이에요" 등 어떤 이유든 아이의 논리를 수용해 주세요.', tip: '부모의 눈에 틀린 분류 같아도 절대 정정하지 마세요. 논리를 입 밖으로 꺼내는 것 자체가 100점입니다.', next: '부모님이 먼저 엉뚱한 기준(예: 파란색과 노란색 섞기)으로 분류하고 "왜 이렇게 나누었까?" 퀴즈를 내보세요.' }, mid: { level: '패턴완성기', reason: '규칙성(Pattern)을 찾아내어 미래를 예측하는 이 능력은 단순한 암기가 아니라, 수열과 함수 등 대수학적 사고를 관통하는 핵심 알고리즘 훈련입니다.', prep: '두 가지 색상의 블록이나 교구', action: '1. 부모님이 빨강-파랑-빨강-파랑 (A-B-A-B) 순서로 블록을 나열합니다.<br>2. 빈자리를 가리키며 <b>"어? 파랑 다음엔 누가 올 차례지?"</b> 라며 호기심을 자극합니다.<br>3. 아이가 스스로 빨간 블록을 가져와 패턴을 완성하게 하고 하이파이브를 하세요.', tip: '패턴 놀이는 음악(쿵-짝-쿵-짝)이나 동작(만세-차렷-만세-차렷)으로도 훌륭하게 할 수 있습니다.', next: 'A-B 패턴을 마스터했다면 A-B-C (빨-파-노) 패턴으로 규칙의 복잡도를 올려보세요.' }, high: { level: '시간인지기', reason: '눈에 보이지 않는 추상적인 개념인 "시간"을 순서대로 나열(서열화)하고, 사건의 인과관계를 이해하는 것은 수학적 사고의 대단한 확장입니다.', prep: '벽걸이 달력이나 하루 일과표 그림', action: '1. 하루 일과를 말할 때 <b>"밥 먹고 나서 양치할 거야"</b> 처럼 선후 관계를 명확히 말해주세요.<br>2. 잠들기 전 <b>"오늘 놀이터 재밌었지? 내일은 블록 놀이하자"</b>며 과거와 미래 어휘를 사용합니다.<br>3. 달력에 스티커를 붙이며 시간의 시각화를 도와주세요.', tip: '시간의 흐름은 유아가 가장 이해하기 힘든 추상 개념입니다. 구체적인 사건(밥 먹기, 잠자기)과 연결해 주세요.', next: '사건의 순서 카드 3장(씨앗-새싹-꽃)을 주고 일어난 순서대로 나열해 보는 놀이를 해보세요.' } } },
+                { id: 'space', icon: '🐘', title: '도형과 공간 구성', questions: ['도형을 조합하거나 분해하는 시도를 하나요?', '"나 집 만들 거야!" 처럼 뚜렷한 의도를 가지고 입체 구조물을 설계하나요?', '동그라미나 십자가 모양을 따라 그릴 수 있나요?'], feedback: { low: { level: '도형조합기', reason: '작은 도형들이 모여 큰 도형이 되고, 큰 도형이 쪼개져 작은 도형이 되는 것을 아는 합성/분해 개념은 초중등 기하학(도형) 파트의 완벽한 뼈대입니다.', prep: '자석 블록, 칠교놀이, 또는 색종이 조각', action: '1. 세모 블록 2개를 아이 눈앞에 짠! 하고 보여줍니다.<br>2. "수리수리 마수리 얍!" 주문을 외우며 두 세모를 합쳐 완벽한 네모로 만드는 마술을 보여주세요.<br>3. 아이가 스스로 분해하고 다시 합쳐보게 유도하며 도형의 변형을 즐기게 합니다.', tip: '색종이로 큰 네모를 자르면 작은 네모 4개가 되는 것을 보여주는 가위질 놀이도 매우 좋습니다.', next: '네모 2개를 합쳐 길쭉한 직사각형을 만들거나, 동그라미 반쪽 2개로 원을 완성해 보세요.' }, mid: { level: '입체구성기', reason: '머릿속에 그린 3차원 설계도(집, 자동차 등)를 손을 이용해 현실의 공간에 구조물로 축조해 내는 놀라운 융합 공간 지각력의 발현입니다.', prep: '다양한 형태의 입체 조립 블록 (레고 등)', action: '1. 단순히 위로 높이 쌓는 것을 넘어 구체적인 미션을 줍니다.<br>2. <b>"우리 {toy2}가 잠을 잘 튼튼한 집을 만들어볼까? 지붕도 덮어주자!"</b><br>3. 아이가 기둥을 세우고 그 위에 평면을 덮는 등 의도적인 입체 공간을 구성하도록 격려하세요.', tip: '아이가 만든 구조물이 엉성해도 "우와 창문도 있네!" 라며 의도를 적극적으로 해석하고 칭찬해 주세요.', next: '부모님이 만든 간단한 블록 구조물(예: 3개짜리 계단)을 보여주고 똑같이 만들어 보게 하세요.' }, high: { level: '평면표상기', reason: '눈으로 본 3차원의 입체적 세상을 2차원의 평면 종이 위로 스캔하여 옮겨 내는 인지적 전환(Transformation)의 결정적 시기입니다.', prep: '스케치북, 크레파스, 동그란 공', action: '1. 동그란 공을 책상에 올려두고 함께 관찰합니다.<br>2. "공이랑 똑같이 생긴 동그라미를 종이에 그려볼까?" 제안합니다.<br>3. 아이가 크레파스를 쥐고 곡선을 그리거나 십자가의 직선교차를 시도할 때 손목의 힘을 기르도록 응원합니다.', tip: '그림이 완벽하지 않아도 곡선(동그라미)과 직선교차(+)의 차이를 인지하고 표현하려 한 것이 핵심입니다.', next: '동그라미 2개를 겹쳐 눈사람을 그리거나 네모 위에 세모를 얹어 집 모양 그리기를 시도해 보세요.' } } },
+                { id: 'quantity', icon: '🍓', title: '수의 합과 차 (연산 개념)', questions: ['더 주면 "많아졌다!", 뺏으면 "적어졌다"고 명확히 인지하나요?', '손가락을 펴서 자신의 나이를 자신 있게 표현하나요?', '책이나 간판에서 숫자 글자를 보고 읽을 수 있나요?'], feedback: { low: { level: '증감인지기', reason: '더하기(+)와 빼기(-)라는 추상적인 연산 기호를 학습하기 전, 일상에서 양이 변하는 본질적 현상을 감각적으로 뼛속까지 이해해야 합니다.', prep: '아이가 좋아하는 작은 과자나 젤리', action: '1. 아이 접시에 젤리 2개를 두고 시작합니다.<br>2. 젤리를 하나 툭 더 얹어주며 <b>"하나 더 줄게! 우와 많아졌네!(+)"</b>를 명확히 말합니다.<br>3. 아이가 젤리를 하나 먹었을 때 <b>"꿀꺽 먹었더니 줄어들었네!(-)"</b> 라며 증감의 과정을 생중계해 주세요.', tip: '숫자로 "2+1=3"을 가르치는 것이 아닙니다. 추가되면 커지고, 제거되면 작아지는 절대 진리를 겪게 하세요.', next: '"아빠가 하나 뺏어 먹어야지~" 장난을 치며 잃어버리는 것에 대한 양적 변화를 유쾌하게 경험하게 하세요.' }, mid: { level: '신체수량기', reason: '인간이 가진 가장 완벽한 계산기인 "자신의 신체(손가락)"를 눈에 보이지 않는 수량을 표상(Representation)하는 도구로 자유자재로 활용하기 시작합니다.', prep: '언제든 사용할 수 있는 아이의 손가락', action: '1. "우리 이서는 몇 살이지~?" 하고 자주 물어보세요.<br>2. 아이가 손가락 3개나 4개를 펴려고 꼬물거릴 때, 안 펴져도 잘했다고 칭찬해 주세요.<br>3. "우와! 세 살! 하나, 둘, 셋이네!" 라며 손가락 개수를 확인해 줍니다.', tip: '원하는 개수만큼 손가락을 통제하여 펴는 것은 소근육 발달과 두뇌의 수량 매칭이 완벽해야 가능한 고급 기술입니다.', next: '"오른손에 2개, 왼손에 1개 펴보자"며 양손을 분리 통제하여 수량을 만드는 놀이로 확장해 보세요.' }, high: { level: '수기호기', reason: '이제껏 눈으로 본 "실제 물건의 양"과 입으로 말한 "숫자 이름"을 종이에 적힌 외계어 같은 "숫자 기호(1,2,3)"와 3위 일체로 완벽히 일치시키는 시점입니다.', prep: '숫자 카드(1~10), 바둑알이나 블록', action: '1. 바닥에 숫자 3 카드를 내려놓습니다.<br>2. "이건 3이네! 3 카드는 블록을 세 개 먹고 싶대!" 라고 미션을 줍니다.<br>3. 아이가 블록 더미에서 정확히 3개를 꺼내 카드 위에 올려놓게 하며 상징과 양을 매칭시킵니다.', tip: '읽기보다 양과 짝짓기가 훨씬 고차원적입니다. 카드를 보고 기계적으로 읽는 것에 만족하지 마세요.', next: '숫자 카드를 1부터 5까지 순서대로 나열하는 (수직선 기초) 퍼즐 놀이를 진행해 보세요.' } } },
+                { id: 'counting', icon: '🔢', title: '5 이상의 정밀 수 세기', questions: ['5개에서 10개 사이의 물건을 헷갈리지 않고 짚어가며 세나요?', '바구니에서 "딱 4개만 가져와" 하면 정확히 추출해서 오나요?', '수를 셀 때 건너뛰는 실수가 눈에 띄게 확 줄었나요?'], feedback: { low: { level: '확장수창기', reason: '3~4개까지는 눈으로 직관적 파악이 가능하지만, 5개 이상의 큰 수는 철저한 집중력과 1:1 대응 원리를 엄격히 적용해야만 오차 없이 셀 수 있습니다.', prep: '{toy4} 10개 정도, 또는 나뭇잎', action: '1. 장난감을 일렬로 아주 길게 늘어놓습니다 (5~10개).<br>2. 아이와 함께 손가락을 포개 쥐고 끝까지 포기하지 않도록 천천히, 정확하게 하나씩 짚으며 세어줍니다.<br>3. 중간에 집중력이 흩어지면 "자, 다시 조심조심 세어볼까?" 격려해 줍니다.', tip: '세다가 틀렸을 때 "틀렸어"라고 하지 마시고, 자연스럽게 부모님이 정확한 박자로 가이드하며 끝까지 완주하게 하세요.', next: '일렬로 세워둔 것을 원형(동그랗게)으로 배치하여 기억력까지 요구하는 수 세기에 도전하세요.' }, mid: { level: '수량추출기', reason: '전체 다발에서 지시받은 특정 개수만큼만 세고 멈추어 추출하는 능력은, 목적을 달성하면 멈추는 실행 통제력과 완벽한 기수성이 결합된 최고의 상태입니다.', prep: '{toy1}가 잔뜩 든 장난감 상자', action: '1. 아이에게 매우 진지한 표정으로 특별 미션을 줍니다.<br>2. <b>"이서야, 저기 상자에서 {toy1} 딱 네(4) 개만 꺼내서 엄마한테 가져다줄래?"</b><br>3. 아이가 속으로 하나, 둘, 셋, 넷을 세며 멈추고 추출해 오면 과하게 칭찬하며 미션 성공을 알립니다.', tip: '아이가 4개 이상을 왕창 집어오면, "어? 엄마는 4개만 필요해, 다시 세어볼까?" 하며 개수를 교정하게 도와주세요.', next: '심부름 미션 개수를 6~7개로 점진적으로 올려 아이의 집중력을 한계까지 테스트해 보세요.' }, high: { level: '정밀수세기', reason: '수 세기가 특별한 날 하는 공부가 아니라, 세상을 탐색하고 분류하는 가장 유용한 일상적 도구이자 습관으로 아이의 삶에 완전히 자리 잡은 단계입니다.', prep: '산책길 계단, 자동차 등 모든 환경', action: '1. 밖에 나갈 때마다 "수 세기 탐험대" 프로젝트를 엽니다.<br>2. "오늘 우리 동네에 하얀색 자동차가 몇 대 있는지 세어보자!"<br>3. 횡단보도를 건널 때 초록불 숫자를 거꾸로 카운트다운하며 걷는 등 수와 일상을 동기화시킵니다.', tip: '숫자가 10을 넘어가 20, 30이 되어 아이가 십 단위 명칭을 틀리더라도 규칙을 찾아가는 중이니 귀엽게 봐주세요.', next: '두 개씩 묶어서 띄어 세기(2, 4, 6, 8) 동요를 들려주어 구구단의 리듬을 미리 예방 접종해 주세요.' } } }
+            ]
+        };
+
+        // --- 3. UI LOGIC ---
+        const switchView = (viewId) => {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            const target = document.getElementById(viewId);
+            window.scrollTo(0, 0); 
+            target.classList.add('active'); 
+        };
+
+        const checkProfile = () => {
+            const hasSub = document.getElementById('input-submitter').value.trim() !== '';
+            const hasPhone = document.getElementById('input-phone').value.trim() !== '';
+            const hasName = document.getElementById('input-name').value.trim() !== '';
+            const hasGender = Array.from(document.querySelectorAll('.gender-radio')).some(r => r.checked);
+            const hasAge = document.getElementById('input-age').value !== '';
+            const hasConsent = document.getElementById('input-consent').checked;
+            
+            const btn = document.getElementById('btn-start');
+            btn.disabled = !(hasSub && hasPhone && hasName && hasGender && hasAge && hasConsent);
+            btn.className = btn.disabled ? "mt-6 bg-stone-900 text-white font-bold text-lg py-4 px-8 rounded-xl w-full opacity-30 cursor-not-allowed" : "mt-6 bg-stone-900 text-white font-bold text-lg py-4 px-8 rounded-xl active:scale-95 transition-all w-full";
+        };
+
+        document.getElementById('input-submitter').addEventListener('input', checkProfile);
+        document.getElementById('input-phone').addEventListener('input', checkProfile);
+        document.getElementById('input-name').addEventListener('input', checkProfile);
+        document.getElementById('input-age').addEventListener('change', checkProfile);
+        document.getElementById('input-consent').addEventListener('change', checkProfile);
+        document.querySelectorAll('.gender-radio').forEach(r => r.addEventListener('change', checkProfile));
+
+        document.getElementById('btn-intro-next').addEventListener('click', () => switchView('view-profile'));
+        
+        document.getElementById('btn-start').addEventListener('click', () => {
+            profile.submitter = document.getElementById('input-submitter').value.trim();
+            profile.phone = document.getElementById('input-phone').value.trim();
+            profile.name = document.getElementById('input-name').value.trim();
+            profile.gender = document.querySelector('.gender-radio:checked').value;
+            profile.ageStage = document.getElementById('input-age').value;
+            
+            const stageText = document.getElementById('input-age').options[document.getElementById('input-age').selectedIndex].text;
+            document.getElementById('form-badge').innerText = `${stageText} 진단`;
+            
+            prepareQuiz(profile.ageStage);
+        });
+
+        const prepareQuiz = (stageKey) => {
+            flatQuestions = [];
+            dbData[stageKey].forEach(cat => {
+                cat.questions.forEach((qText, qIdx) => {
+                    flatQuestions.push({
+                        catId: cat.id,
+                        catTitle: cat.title,
+                        catIcon: cat.icon,
+                        qIdx: qIdx,
+                        text: parseText(qText)
+                    });
+                });
+            });
+            currentQIndex = 0;
+            state = { logic: [0,0,0], space: [0,0,0], quantity: [0,0,0], counting: [0,0,0] };
+            
+            showQuestion(currentQIndex, 'init');
+            switchView('view-form');
+        };
+
+        const showQuestion = (index, animType = 'next') => {
+            const q = flatQuestions[index];
+            const total = flatQuestions.length;
+            const progressPct = ((index + 1) / total) * 100;
+
+            const qContainer = document.getElementById('question-container');
+            
+            if (animType !== 'init') {
+                qContainer.classList.add(animType === 'next' ? 'slide-out-left' : 'opacity-0');
+            }
+
+            setTimeout(() => {
+                document.getElementById('quiz-progress-text').innerText = `${index + 1} / ${total}`;
+                document.getElementById('quiz-progress-bar').style.width = `${progressPct}%`;
+                
+                document.getElementById('q-category-icon').innerText = q.catIcon;
+                document.getElementById('q-category-title').innerText = q.catTitle;
+                document.getElementById('q-text').innerText = q.text;
+
+                const prevBtn = document.getElementById('btn-prev-question');
+                if (index > 0) prevBtn.classList.remove('hidden');
+                else prevBtn.classList.add('hidden');
+
+                qContainer.classList.remove('slide-out-left', 'opacity-0');
+                qContainer.classList.remove('slide-in-right'); 
+                void qContainer.offsetWidth; 
+                qContainer.classList.add('slide-in-right');
+            }, animType === 'init' ? 0 : 250); 
+        };
+
+        document.querySelectorAll('.answer-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const score = parseInt(e.currentTarget.dataset.score);
+                const q = flatQuestions[currentQIndex];
+                state[q.catId][q.qIdx] = score;
+
+                if (currentQIndex < flatQuestions.length - 1) {
+                    currentQIndex++;
+                    showQuestion(currentQIndex, 'next');
+                } else {
+                    submitAssessment();
+                }
+            });
+        });
+
+        document.getElementById('btn-prev-question').addEventListener('click', () => {
+            if (currentQIndex > 0) {
+                currentQIndex--;
+                showQuestion(currentQIndex, 'prev');
+            }
+        });
+
+        // --- 4. FIREBASE & RESULT LOGIC ---
+        const submitAssessment = async () => {
+            switchView('view-loading');
+            
+            const avgScores = [
+                state.logic.reduce((a,b)=>a+b,0)/3,
+                state.space.reduce((a,b)=>a+b,0)/3,
+                state.quantity.reduce((a,b)=>a+b,0)/3,
+                state.counting.reduce((a,b)=>a+b,0)/3
+            ];
+            
+            try {
+                const ref = collection(dbFirestore, 'assessments');
+                await addDoc(ref, {
+                    timestamp: new Date().toISOString(),
+                    submitter: profile.submitter,
+                    phone: profile.phone,
+                    childName: profile.name,
+                    gender: profile.gender,
+                    ageStage: profile.ageStage,
+                    scores: { logic: avgScores[0], space: avgScores[1], quantity: avgScores[2], counting: avgScores[3] }
+                });
+            } catch(e) {
+                console.error(e);
+            }
+
+            const loadingTexts = [
+                "아이의 답변 데이터를 종합 분석 중입니다...",
+                "연령대별 발달 표준 지표와 대조 중입니다...",
+                "영역별 강점과 보완점을 파악 중입니다...",
+                "전문가 맞춤형 딥(Deep) 처방전을 생성 중입니다..."
+            ];
+            
+            let textIdx = 0;
+            const textInterval = setInterval(() => {
+                if (textIdx < loadingTexts.length) {
+                    document.getElementById('loading-text').innerText = loadingTexts[textIdx];
+                    textIdx++;
+                }
+            }, 800);
+
+            setTimeout(() => {
+                clearInterval(textInterval);
+                generateResults(avgScores);
+                switchView('view-results');
+            }, 4000);
+        };
+
+        const generateSynthesisDiagnosis = (avgScores) => {
+            const scoresObj = { logic: avgScores[0], space: avgScores[1], quantity: avgScores[2], counting: avgScores[3] };
+            const maxVal = Math.max(...avgScores);
+            const minVal = Math.min(...avgScores);
+            const totalAvg = avgScores.reduce((a, b) => a + b, 0) / 4;
+
+            let type = "", explanation = "", action = "";
+
+            if (maxVal - minVal <= 1.0 && totalAvg >= 3.8) {
+                type = "✨ 완벽한 밸런스의 수학 영재형";
+                explanation = `분석결과: 현재 ${profile.name}{은는} 4가지 영역이 톱니바퀴처럼 완벽하게 맞물려 돌아가고 있습니다. 숫자뿐만 아니라 공간과 논리력까지 조화로운 최고의 발달 상태입니다.`;
+                action = "새로운 지식을 주입하기보다는, \"왜 그렇게 생각해?\"라는 질문을 통해 아이가 스스로 논리를 말하며 메타인지 능력을 키우게 해주세요.";
+            } else if (totalAvg < 2.5) {
+                type = "✨ 호기심이 움트는 탐험가형";
+                explanation = `분석결과: 이제 막 수학이라는 넓은 세상의 문을 열었습니다. 지금은 특정 지식보다는 사물을 만지고 부딪혀보는 '탐색' 그 자체가 뇌를 자라게 합니다.`;
+                action = "공부라고 생각하지 마세요! 산책할 때, 밥 먹을 때 일상의 대화에 '크다, 많네, 하나 더!' 같은 어휘를 자연스럽게 섞어 들려주세요.";
+            } else {
+                if (scoresObj.counting >= 3.5 && scoresObj.logic >= 3.5 && scoresObj.quantity <= 2.8) {
+                    type = "✨ 규칙을 꿰뚫는 논리 분석가";
+                    explanation = `분석결과: 현재 ${profile.name}{은는} 숫자의 순서나 일정한 규칙을 파악하는 시스템적 사고력이 뛰어납니다. 다만 숫자가 의미하는 '진짜 양'을 느끼는 감각은 살짝 보충이 필요합니다.`;
+                    action = "양손에 간식을 쥐고 '어디가 많게?' 게임을 하거나, 여러 개 중 '딱 2개만 쏙 빼기' 등 양을 직관적으로 가늠하는 놀이에 집중하세요.";
+                } else if (scoresObj.quantity >= 3.5 && scoresObj.counting <= 2.8) {
+                    type = "✨ 양적 감각이 뛰어난 직관형";
+                    explanation = `분석결과: 현재 ${profile.name}{은는} 세어보지 않고도 어디가 많은지 꿰뚫어 보는 훌륭한 두뇌를 가졌습니다. 다만 이를 정확한 수 단어로 매칭하는 연습이 필요합니다.`;
+                    action = "아이가 많은 쪽을 고르면 '맞아! 이건 세 개네!' 하고 아이의 감각 위에 '숫자 이름표'를 붙여주는 역할을 해주세요.";
+                } else if (scoresObj.space >= 3.5 && scoresObj.logic <= 2.8) {
+                    type = "✨ 공간을 지배하는 꼬마 건축가";
+                    explanation = `분석결과: 현재 ${profile.name}{은는} 블록을 쌓고 퍼즐을 맞추는 3차원 공간 지각력이 월등합니다. 다만 사물을 기준에 따라 분류하는 논리적 질서는 발달 중입니다.`;
+                    action = "장난감 상자를 여러 개 두고 '여긴 자동차 집, 여긴 블록 집' 처럼 입체 공간에 사물을 속성별로 나누어 정리하는 놀이를 해보세요.";
+                } else {
+                    type = "✨ 개성 넘치는 성장 진행형";
+                    explanation = `분석결과: 현재 ${profile.name}{은는} 자신만의 속도로 인지 능력을 발달시키고 있습니다. 뇌의 특정 영역이 먼저 가지를 뻗고 다른 영역이 연결되는 역동적인 시기입니다.`;
+                    action = "아래 하단의 영역별 세부 처방전을 확인하시고, 아이가 즐거워하는 높은 점수의 놀이를 워밍업으로 한 뒤, 낮은 점수의 놀이로 자연스럽게 넘어가며 자극을 골고루 분배해 주세요.";
+                }
+            }
+
+            // 올려주신 사진(image_82adb6) 스타일의 레이아웃 완벽 구현
+            return `
+                <div class="bg-[#f2f5ff] border border-indigo-100 rounded-3xl p-6 relative overflow-hidden mt-0">
+                    <span class="inline-block bg-indigo-600 text-white text-[11px] font-black px-4 py-1.5 rounded-full uppercase tracking-widest mb-4">Holistic Diagnosis</span>
+                    <h2 class="text-2xl font-black text-stone-900 mb-5">${parseText(type)}</h2>
+                    <p class="text-stone-700 leading-[1.6] text-[15px] font-medium mb-6">🔍 ${parseText(explanation)}</p>
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-white/50">
+                        <p class="text-indigo-900 text-[14px] leading-relaxed font-bold">🚀 <b>종합 솔루션:</b> ${parseText(action)}</p>
+                    </div>
+                </div>
+            `;
+        };
+
+        const generateResults = (avgScores) => {
+            document.getElementById('result-title-name').innerText = profile.name;
+            document.getElementById('result-subtitle').innerText = `${profile.name} (${document.getElementById('input-age').options[document.getElementById('input-age').selectedIndex].text}) 분석 결과`;
+            document.getElementById('holistic-diagnosis').innerHTML = generateSynthesisDiagnosis(avgScores);
+
+            const container = document.getElementById('prescription-content');
+            container.innerHTML = '';
+            const stageData = dbData[profile.ageStage];
+
+            stageData.forEach((cat, i) => {
+                const avg = avgScores[i];
+                let tierKey = avg >= 4 ? 'high' : (avg >= 2.5 ? 'mid' : 'low');
+                const data = cat.feedback[tierKey];
+
+                // 텍스트를 '<br>' 기준으로 나누어 배열로 변환 (1,2,3 스텝 렌더링용)
+                const actionSteps = parseText(data.action).split('<br>').map(step => step.trim()).filter(step => step !== '');
+                
+                // 리스트 HTML 생성
+                let actionHTML = '';
+                if (actionSteps.length > 1) {
+                    actionHTML = `<ol class="space-y-3 mt-3 text-[14px] text-stone-800 font-medium pl-1">`;
+                    actionSteps.forEach(step => {
+                        // "1. 내용" 형식에서 "1."을 제거하고 예쁘게 감싸기 위함
+                        const match = step.match(/^(\d+)\.\s*(.*)/);
+                        if (match) {
+                            actionHTML += `<li class="flex items-start gap-2.5"><span class="font-extrabold text-indigo-500 min-w-[14px]">${match[1]}.</span><span class="leading-relaxed">${match[2]}</span></li>`;
+                        } else {
+                            actionHTML += `<li class="leading-relaxed">${step}</li>`;
+                        }
+                    });
+                    actionHTML += `</ol>`;
+                } else {
+                    actionHTML = `<p class="mt-3 text-[14px] text-stone-800 leading-relaxed font-medium">${actionSteps[0]}</p>`;
+                }
+
+                // 올려주신 사진(image_82ad9c) 스타일의 디테일한 구조 구현
+                container.innerHTML += `
+                    <div class="mb-10 border border-stone-200 rounded-[24px] overflow-hidden bg-white shadow-sm">
+                        <!-- 타이틀 영역 -->
+                        <div class="bg-emerald-50/40 px-5 py-4 flex justify-between items-center border-b border-stone-200">
+                            <div class="flex items-center gap-2.5">
+                                <span class="text-2xl bg-white p-2 rounded-xl shadow-sm border border-stone-100">${cat.icon}</span>
+                                <h3 class="text-[17px] font-extrabold text-stone-900">${cat.title}</h3>
+                            </div>
+                            <span class="bg-emerald-100 text-emerald-800 text-[11px] font-bold px-3 py-1.5 rounded-full">${data.level} (${avg.toFixed(1)}점)</span>
+                        </div>
+                        
+                        <div class="p-5 md:p-6 bg-white space-y-4">
+                            <!-- WHY 뱃지 및 설명 -->
+                            <div class="relative pt-3 mb-2">
+                                <span class="absolute top-0 left-3 bg-stone-800 text-white text-[9px] font-black px-3 py-1 rounded-full tracking-widest uppercase shadow-sm">발달적 의미 (WHY?)</span>
+                                <div class="bg-stone-50 border border-stone-100 rounded-2xl p-5 pt-6">
+                                    <p class="text-[13.5px] text-stone-700 leading-relaxed font-medium">${parseText(data.reason)}</p>
+                                </div>
+                            </div>
+                            
+                            <!-- 준비물 & 실전가이드 (Grid 분리) -->
+                            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                                <!-- 준비물 (점선 박스) -->
+                                <div class="md:col-span-1 rounded-2xl border-2 border-dashed border-stone-200 flex flex-col items-center justify-center p-5 text-center bg-white">
+                                    <span class="text-3xl mb-2">🎒</span>
+                                    <span class="text-[10px] font-bold text-stone-400 mb-1 tracking-widest">준비물</span>
+                                    <span class="text-[13.5px] font-extrabold text-stone-800 word-keep-all leading-snug">${parseText(data.prep)}</span>
+                                </div>
+                                
+                                <!-- 실전 가이드 -->
+                                <div class="md:col-span-3 rounded-2xl border border-stone-200 p-5 bg-white shadow-sm">
+                                    <div class="inline-flex items-center gap-1.5 mb-1">
+                                        <span class="text-lg">🎬</span>
+                                        <span class="text-[11px] font-bold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-md">실전 가이드</span>
+                                    </div>
+                                    ${actionHTML}
+                                </div>
+                            </div>
+                            
+                            <!-- 꿀팁 & 다음단계 -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                                <div class="bg-amber-50/40 border border-amber-100/60 p-4 rounded-2xl">
+                                    <div class="flex items-center gap-1.5 mb-2">
+                                        <span class="text-lg">💡</span><span class="text-[11px] font-bold text-amber-700">부모님 꿀팁</span>
+                                    </div>
+                                    <p class="text-[13px] text-stone-600 leading-relaxed font-medium">${parseText(data.tip)}</p>
+                                </div>
+                                <div class="bg-indigo-50/40 border border-indigo-100/60 p-4 rounded-2xl">
+                                    <div class="flex items-center gap-1.5 mb-2">
+                                        <span class="text-lg">🚀</span><span class="text-[11px] font-bold text-indigo-700">다음 단계 놀이</span>
+                                    </div>
+                                    <p class="text-[13px] text-stone-600 leading-relaxed font-medium">${parseText(data.next)}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            if(radarChart) radarChart.destroy();
+            Chart.defaults.font.family = "'Noto Sans KR', sans-serif";
+            radarChart = new Chart(document.getElementById('resultChart').getContext('2d'), {
+                type: 'radar',
+                data: { labels: stageData.map(c => c.title.split(' ')[0]), datasets: [{ data: avgScores, backgroundColor: 'rgba(79, 70, 229, 0.15)', borderColor: 'rgba(79, 70, 229, 1)', pointBackgroundColor: '#fff', pointBorderColor: 'rgba(79, 70, 229, 1)', borderWidth: 2, pointRadius: 4 }] },
+                options: { responsive: true, maintainAspectRatio: false, scales: { r: { min: 0, max: 5, ticks: { display: false }, pointLabels: { font: { size: 12, weight: 'bold' }, color: '#44403c' }, grid: { color: '#f5f5f4' }, angleLines: { color: '#f5f5f4' } } }, plugins: { legend: { display: false } } }
+            });
+        };
+
+        // --- 5. IMAGE EXPORT & SHARING ---
+        document.getElementById('btn-save-image').addEventListener('click', () => {
+            const captureArea = document.getElementById('capture-area');
+            document.body.classList.add('capturing');
+            
+            html2canvas(captureArea, { scale: 2, backgroundColor: '#ffffff', useCORS: true }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `${profile.name}_수학두뇌_진단결과.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                document.body.classList.remove('capturing');
+                alert('사진첩(다운로드 폴더)에 결과지가 저장되었습니다!');
+            }).catch(err => {
+                console.error(err);
+                document.body.classList.remove('capturing');
+                alert('이미지 저장 중 오류가 발생했습니다.');
+            });
+        });
+
+        document.getElementById('btn-share').addEventListener('click', () => {
+            const shareData = { title: '🧠 영유아 수학 두뇌 진단기', text: '우리아이 수학적 사고력은 몇 점일까? 지금 바로 무료로 진단해보고 맞춤 처방전을 받아보세요!', url: window.location.href };
+            if (navigator.share) {
+                navigator.share(shareData).catch(console.error);
+            } else {
+                navigator.clipboard.writeText(window.location.href).then(() => { alert('진단기 링크가 복사되었습니다. SNS(인스타 DM, 카카오톡 등)에 붙여넣기 하세요!'); });
+            }
+        });
+
+        // --- 6. ADMIN VIEW ---
+        const openAdminDashboard = async () => {
+            switchView('view-admin');
+            const listEl = document.getElementById('admin-list');
+            listEl.innerHTML = '';
+            const statusEl = document.getElementById('admin-status');
+            statusEl.style.display = 'block';
+            statusEl.innerText = '데이터베이스에서 고객들의 기록을 불러오는 중입니다...';
+
+            try {
+                const ref = collection(dbFirestore, 'assessments');
+                const snapshot = await getDocs(ref);
+                let results = [];
+                snapshot.forEach(doc => results.push({ id: doc.id, ...doc.data() }));
+                results.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+                if (results.length === 0) {
+                    statusEl.innerText = '아직 저장된 진단 기록이 없습니다.';
+                    return;
+                }
+                statusEl.style.display = 'none';
+
+                results.forEach(data => {
+                    const dateObj = new Date(data.timestamp);
+                    const dateStr = `${dateObj.getFullYear()}.${String(dateObj.getMonth()+1).padStart(2,'0')}.${String(dateObj.getDate()).padStart(2,'0')} ${String(dateObj.getHours()).padStart(2,'0')}:${String(dateObj.getMinutes()).padStart(2,'0')}`;
+                    const avgTotal = (data.scores.logic + data.scores.space + data.scores.quantity + data.scores.counting) / 4;
+
+                    const card = document.createElement('div');
+                    card.className = "bg-stone-50 p-5 rounded-2xl border border-stone-100 flex flex-col justify-between";
+                    card.innerHTML = `
+                        <div>
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <div class="text-xs font-bold text-stone-500 mb-1">작성자: ${data.submitter} <span class="font-normal ml-1">${data.phone}</span></div>
+                                    <h3 class="text-lg font-extrabold text-stone-900">아이: ${data.childName} (${data.gender === 'boy' ? '남' : '여'})</h3>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-4 gap-2 text-center mb-4">
+                                <div><div class="text-[10px] text-stone-400">분류/논리</div><div class="font-bold text-sm text-stone-700">${data.scores.logic.toFixed(1)}</div></div>
+                                <div><div class="text-[10px] text-stone-400">공간/측정</div><div class="font-bold text-sm text-stone-700">${data.scores.space.toFixed(1)}</div></div>
+                                <div><div class="text-[10px] text-stone-400">수량직관</div><div class="font-bold text-sm text-stone-700">${data.scores.quantity.toFixed(1)}</div></div>
+                                <div><div class="text-[10px] text-stone-400">수세기</div><div class="font-bold text-sm text-stone-700">${data.scores.counting.toFixed(1)}</div></div>
+                            </div>
+                        </div>
+                        <div class="border-t border-stone-200 pt-3 flex justify-between items-center">
+                            <span class="text-[10px] text-stone-400">${dateStr}</span>
+                            <div><span class="text-stone-400 text-xs">평균: </span><span class="text-stone-900 font-black text-base">${avgTotal.toFixed(1)}점</span></div>
+                        </div>
+                    `;
+                    listEl.appendChild(card);
+                });
+            } catch(e) {
+                statusEl.innerText = '데이터를 불러오지 못했습니다. 파이어베이스 규칙을 확인하세요.';
+            }
+        };
+
+        const adminModal = document.getElementById('admin-login-modal');
+        const pwdInput = document.getElementById('admin-pwd');
+
+        document.getElementById('btn-nav-admin').addEventListener('click', () => { adminModal.classList.remove('hidden'); pwdInput.value = ''; pwdInput.focus(); });
+        document.getElementById('btn-admin-cancel').addEventListener('click', () => adminModal.classList.add('hidden'));
+
+        document.getElementById('btn-admin-confirm').addEventListener('click', () => {
+            if (pwdInput.value === '0714') {
+                adminModal.classList.add('hidden');
+                openAdminDashboard();
+            } else {
+                pwdInput.classList.add('border-red-500', 'bg-red-50');
+                setTimeout(() => pwdInput.classList.remove('border-red-500', 'bg-red-50'), 400);
+                pwdInput.value = '';
+            }
+        });
+
+        pwdInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') document.getElementById('btn-admin-confirm').click(); });
+        document.getElementById('btn-retake').addEventListener('click', () => location.reload());
+        document.getElementById('nav-logo').addEventListener('click', () => location.reload());
+        document.getElementById('btn-admin-home').addEventListener('click', () => location.reload());
+
+    </script>
+</body>
+</html>
